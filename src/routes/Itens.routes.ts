@@ -19,6 +19,20 @@ itensRouter
 )
 
 itensRouter
+.route("/lista-compras")
+.get(
+    authMiddleware,
+    async (req,res) => itensControle.listaDeCompras(req,res)
+)
+
+itensRouter
+.route("/lista-compras/pdf")
+.get(
+    authMiddleware,
+    async (req,res) => itensControle.listaDeComprasPdf(req,res)
+)
+
+itensRouter
 .route("/:id")
 .get(
     authMiddleware,

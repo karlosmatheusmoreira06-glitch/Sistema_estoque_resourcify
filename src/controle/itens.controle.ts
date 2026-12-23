@@ -6,6 +6,7 @@ import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 import { ItensServico } from "../servico/Itens.servico";
 import { removerFotoDoDisco } from "../util/arquivos";
+import { gerarPdfListaCompras } from "../servico/ListaComprasPdf.servico";
 
 
 export class ItensControle{
@@ -168,6 +169,36 @@ export class ItensControle{
             })
         }
 
+    }
+    public async listaDeCompras(req:Request, res:Response){
+        try{
+            const lista = await this.itensServico.gerarListaCompras()
+            return res.status(200).json(lista)
+        }
+        catch(error){
+            console.log("Erro: ", error)
+            return res.status(500).json({
+                mensagem:"Erro ao gerar lista de compras"
+            })
+        }
+    }
+    public async listaDeComprasPdf(req:Request, res:Response){
+        try{
+            const lista = await this.itensServico.gerarListaCompras()
+            const pdf = await gerarPdfListaCompras(lista)
+
+            res.setHeader("Content-Type", "application/pdf")
+            res.setHeader("Content-Disposition", 'attachment; filename="lista-de-compras.pdf"')
+            res.setHeader("Content-Length", String(pdf.length))
+
+            return res.status(200).send(pdf)
+        }
+        catch(error){
+            console.log("Erro: ", error)
+            return res.status(500).json({
+                mensagem:"Erro ao gerar PDF da lista de compras"
+            })
+        }
     }
     public async deletar(req:Request, res:Response){
         try{
