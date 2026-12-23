@@ -32,12 +32,12 @@ const MARGEM = 50
 const LARGURA_CONTEUDO = 741
 
 const COLUNAS = {
-    item: { x: MARGEM, largura: 170, alinhamento: "left" as const },
-    referencia: { x: 220, largura: 270, alinhamento: "left" as const },
-    atual: { x: 490, largura: 65, alinhamento: "right" as const },
-    alerta: { x: 555, largura: 85, alinhamento: "left" as const },
-    comprar: { x: 640, largura: 70, alinhamento: "right" as const },
-    unidade: { x: 710, largura: 81, alinhamento: "left" as const }
+    item: { x: MARGEM, largura: 150, alinhamento: "left" as const },
+    referencia: { x: 211, largura: 250, alinhamento: "left" as const },
+    atual: { x: 472, largura: 65, alinhamento: "right" as const },
+    alerta: { x: 548, largura: 85, alinhamento: "left" as const },
+    comprar: { x: 644, largura: 65, alinhamento: "right" as const },
+    unidade: { x: 720, largura: 71, alinhamento: "left" as const }
 }
 
 type Coluna = { x: number; largura: number; alinhamento: "left" | "right" | "center" }
@@ -134,13 +134,13 @@ function escreverEmBloco(
 }
 
 function desenharCabecalhoTabela(doc: PDFKit.PDFDocument, y: number): number {
-    const altura = 26
+    const altura = 28
 
     doc
         .rect(MARGEM, y, LARGURA_CONTEUDO, altura)
         .fill(CINZA_CLARO)
 
-    const yTexto = y + 9
+    const yTexto = y + 10
 
     const cabecalhos: Array<[string, Coluna]> = [
         ["Item", COLUNAS.item],
@@ -275,7 +275,7 @@ export function gerarPdfListaCompras(lista: ListaComprasPdf): Promise<Buffer> {
             })
 
             const alturaConteudo = Math.max(alturaNome, alturaReferencia, 12)
-            const alturaLinha = Math.max(24, alturaConteudo + 14)
+            const alturaLinha = Math.max(28, alturaConteudo + 16)
 
             if (y + alturaLinha > limiteInferior) {
                 desenharRodape(doc)
@@ -290,7 +290,7 @@ export function gerarPdfListaCompras(lista: ListaComprasPdf): Promise<Buffer> {
                     .fill("#FAFAFA")
             }
 
-            const yTexto = y + 7
+            const yTexto = y + 8
 
             escreverEmBloco(doc, nomePreparado, COLUNAS.item, yTexto, {
                 fonte: 8.5
