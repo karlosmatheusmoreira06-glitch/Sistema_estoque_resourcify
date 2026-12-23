@@ -31,6 +31,10 @@ itensRouter
     authMiddleware,
     async (req,res) => itensControle.listaDeComprasPdf(req,res)
 )
+.post(
+    authMiddleware,
+    async (req,res) => itensControle.listaDeComprasPdfSelecionada(req,res)
+)
 
 itensRouter
 .route("/:id")

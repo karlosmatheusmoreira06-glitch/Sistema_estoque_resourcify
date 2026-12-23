@@ -6,20 +6,19 @@ export type ItemListaComprasPdf = {
     unidade_medida: string
     quantidade: number
     estoque_minimo: number
-    quantidade_sugerida: number
-    preco_unitario: number
-    valor_estimado: number
+    quantidade_compra: number
     status_estoque: string
-    percentual_estoque: number
+    percentual_estoque?: number
+    link_referencia?: string | null
 }
 
 export type ListaComprasPdf = {
     total_itens: number
-    valor_total_estimado: number
     itens: ItemListaComprasPdf[]
 }
 
 const AZUL_ESCURO = "#111827"
+const AZUL_LINK = "#1D4ED8"
 const CINZA = "#6B7280"
 const CINZA_CLARO = "#F3F4F6"
 const LINHA = "#E5E7EB"
@@ -31,24 +30,14 @@ const MARGEM = 50
 const LARGURA_CONTEUDO = 495
 
 const COLUNAS = {
-    item: { x: MARGEM, largura: 140, alinhamento: "left" as const },
-    status: { x: 190, largura: 62, alinhamento: "left" as const },
-    atual: { x: 252, largura: 45, alinhamento: "right" as const },
-    minimo: { x: 297, largura: 45, alinhamento: "right" as const },
-    comprar: { x: 342, largura: 55, alinhamento: "right" as const },
-    unidade: { x: 397, largura: 35, alinhamento: "center" as const },
-    preco: { x: 432, largura: 55, alinhamento: "right" as const },
-    subtotal: { x: 487, largura: 58, alinhamento: "right" as const }
+    item: { x: MARGEM, largura: 115, alinhamento: "left" as const },
+    referencia: { x: 165, largura: 165, alinhamento: "left" as const },
+    atual: { x: 330, largura: 65, alinhamento: "right" as const },
+    alerta: { x: 395, largura: 60, alinhamento: "left" as const },
+    comprar: { x: 455, largura: 90, alinhamento: "right" as const }
 }
 
 type Coluna = { x: number; largura: number; alinhamento: "left" | "right" | "center" }
-
-function formatarMoeda(valor: number): string {
-    return Number(valor || 0).toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL"
-    })
-}
 
 function formatarNumero(valor: number): string {
     return Number(valor || 0).toLocaleString("pt-BR", {
@@ -88,7 +77,7 @@ function escreverNaColuna(
     texto: string,
     coluna: Coluna,
     y: number,
-    opcoes?: { cor?: string; negrito?: boolean; fonte?: number }
+    opcoes?: { cor?: string; negrito?: boolean; fonte?: number; link?: string }
 ): void {
     const tamanho = opcoes?.fonte ?? 8.5
     doc
@@ -105,10 +94,14 @@ function escreverNaColuna(
         x = coluna.x + (coluna.largura - larguraTexto) / 2
     }
 
-    doc.text(texto, x, y, { lineBreak: false, width: coluna.largura })
+    doc.text(texto, x, y, {
+        lineBreak: false,
+        width: coluna.largura,
+        ...(opcoes?.link ? { link: opcoes.link, underline: true } : {})
+    })
 }
 
-function desenharCabeçalhoTabela(doc: PDFKit.PDFDocument, y: number): number {
+function desenharCabecalhoTabela(doc: PDFKit.PDFDocument, y: number): number {
     const altura = 24
 
     doc
@@ -117,17 +110,12 @@ function desenharCabeçalhoTabela(doc: PDFKit.PDFDocument, y: number): number {
 
     const yTexto = y + 8
 
-    doc.font("Helvetica-Bold").fontSize(8).fillColor(AZUL_ESCURO)
-
     const cabecalhos: Array<[string, Coluna]> = [
         ["Item", COLUNAS.item],
-        ["Status", COLUNAS.status],
-        ["Atual", COLUNAS.atual],
-        ["Mínimo", COLUNAS.minimo],
-        ["Comprar", COLUNAS.comprar],
-        ["Un.", COLUNAS.unidade],
-        ["Valor unit.", COLUNAS.preco],
-        ["Subtotal", COLUNAS.subtotal]
+        ["Referência", COLUNAS.referencia],
+        ["Estoque atual", COLUNAS.atual],
+        ["Alerta", COLUNAS.alerta],
+        ["Comprar", COLUNAS.comprar]
     ]
 
     for (const [texto, coluna] of cabecalhos) {
@@ -137,7 +125,7 @@ function desenharCabeçalhoTabela(doc: PDFKit.PDFDocument, y: number): number {
     return y + altura
 }
 
-function desenharRodapé(doc: PDFKit.PDFDocument): void {
+function desenharRodape(doc: PDFKit.PDFDocument): void {
     const y = doc.page.height - 40
     const rodape = "Lista de compras gerada automaticamente pelo sistema de controle de estoque"
     doc
@@ -168,7 +156,7 @@ export function gerarPdfListaCompras(lista: ListaComprasPdf): Promise<Buffer> {
         doc.on("end", () => resolve(Buffer.concat(partes)))
         doc.on("error", reject)
 
-        // Cabeçalho da pagina
+        // Cabeçalho da página
         doc
             .font("Helvetica-Bold")
             .fontSize(20)
@@ -194,23 +182,12 @@ export function gerarPdfListaCompras(lista: ListaComprasPdf): Promise<Buffer> {
             .font("Helvetica")
             .fontSize(9)
             .fillColor(CINZA)
-            .text("Itens para repor", MARGEM + 14, resumoY, { lineBreak: false })
+            .text("Itens para comprar", MARGEM + 14, resumoY, { lineBreak: false })
         doc
             .font("Helvetica-Bold")
             .fontSize(13)
             .fillColor(AZUL_ESCURO)
             .text(String(lista.total_itens ?? lista.itens.length), MARGEM + 14, resumoY + 13, { lineBreak: false })
-
-        doc
-            .font("Helvetica")
-            .fontSize(9)
-            .fillColor(CINZA)
-            .text("Valor total estimado", MARGEM + 170, resumoY, { lineBreak: false })
-        doc
-            .font("Helvetica-Bold")
-            .fontSize(13)
-            .fillColor(AZUL_ESCURO)
-            .text(formatarMoeda(lista.valor_total_estimado), MARGEM + 170, resumoY + 13, { lineBreak: false })
 
         y += 66
 
@@ -225,19 +202,19 @@ export function gerarPdfListaCompras(lista: ListaComprasPdf): Promise<Buffer> {
             return
         }
 
-        y = desenharCabeçalhoTabela(doc, y)
+        y = desenharCabecalhoTabela(doc, y)
 
         const limiteInferior = doc.page.height - 60
 
         for (let i = 0; i < lista.itens.length; i++) {
             const item = lista.itens[i]
-            const alturaLinha = 22
+            const alturaLinha = 24
 
             if (y + alturaLinha > limiteInferior) {
-                desenharRodapé(doc)
+                desenharRodape(doc)
                 doc.addPage()
                 y = MARGEM
-                y = desenharCabeçalhoTabela(doc, y)
+                y = desenharCabecalhoTabela(doc, y)
             }
 
             if (i % 2 === 1) {
@@ -249,15 +226,37 @@ export function gerarPdfListaCompras(lista: ListaComprasPdf): Promise<Buffer> {
             const yTexto = y + 7
             const status = rotuloStatus(item.status_estoque)
             const nomeLimitado = limitarTexto(doc, textoSeguro(item.nome), COLUNAS.item.largura - 4)
+            const link = item.link_referencia ? textoSeguro(item.link_referencia) : ""
+            const referencia = link
+                ? limitarTexto(doc, link, COLUNAS.referencia.largura - 4)
+                : "-"
 
             escreverNaColuna(doc, nomeLimitado, COLUNAS.item, yTexto)
-            escreverNaColuna(doc, limitarTexto(doc, status.texto, COLUNAS.status.largura - 2), COLUNAS.status, yTexto, { cor: status.cor })
-            escreverNaColuna(doc, formatarNumero(item.quantidade), COLUNAS.atual, yTexto)
-            escreverNaColuna(doc, formatarNumero(item.estoque_minimo), COLUNAS.minimo, yTexto)
-            escreverNaColuna(doc, formatarNumero(item.quantidade_sugerida), COLUNAS.comprar, yTexto, { negrito: true })
-            escreverNaColuna(doc, limitarTexto(doc, textoSeguro(item.unidade_medida), COLUNAS.unidade.largura), COLUNAS.unidade, yTexto)
-            escreverNaColuna(doc, formatarMoeda(item.preco_unitario), COLUNAS.preco, yTexto)
-            escreverNaColuna(doc, formatarMoeda(item.valor_estimado), COLUNAS.subtotal, yTexto, { negrito: true })
+            escreverNaColuna(doc, referencia, COLUNAS.referencia, yTexto, {
+                fonte: 7.5,
+                cor: link ? AZUL_LINK : CINZA,
+                link: link || undefined
+            })
+            escreverNaColuna(
+                doc,
+                `${formatarNumero(item.quantidade)} ${item.unidade_medida}`,
+                COLUNAS.atual,
+                yTexto
+            )
+            escreverNaColuna(
+                doc,
+                limitarTexto(doc, status.texto, COLUNAS.alerta.largura - 2),
+                COLUNAS.alerta,
+                yTexto,
+                { cor: status.cor, fonte: 8 }
+            )
+            escreverNaColuna(
+                doc,
+                `${formatarNumero(item.quantidade_compra)} ${item.unidade_medida}`,
+                COLUNAS.comprar,
+                yTexto,
+                { negrito: true }
+            )
 
             doc
                 .moveTo(MARGEM, y + alturaLinha)
@@ -269,44 +268,13 @@ export function gerarPdfListaCompras(lista: ListaComprasPdf): Promise<Buffer> {
             y += alturaLinha
         }
 
-        // Total
-        if (y + 40 > limiteInferior) {
-            desenharRodapé(doc)
-            doc.addPage()
-            y = MARGEM
-        }
-
-        y += 10
-        doc
-            .moveTo(MARGEM, y)
-            .lineTo(MARGEM + LARGURA_CONTEUDO, y)
-            .lineWidth(1)
-            .strokeColor(AZUL_ESCURO)
-            .stroke()
-
-        doc
-            .font("Helvetica-Bold")
-            .fontSize(11)
-            .fillColor(AZUL_ESCURO)
-            .text("Valor total estimado", MARGEM, y + 12, { lineBreak: false })
-        doc
-            .font("Helvetica-Bold")
-            .fontSize(12)
-            .fillColor(AZUL_ESCURO)
-            .text(formatarMoeda(lista.valor_total_estimado), MARGEM, y + 12, {
-                width: LARGURA_CONTEUDO,
-                align: "right",
-                lineBreak: false
-            })
-
-        // Rodapé em todas as paginas
+        // Rodapé em todas as páginas
         const paginas = doc.bufferedPageRange()
         for (let p = paginas.start; p < paginas.start + paginas.count; p++) {
             doc.switchToPage(p)
-            desenharRodapé(doc)
+            desenharRodape(doc)
         }
 
         doc.end()
     })
 }
-

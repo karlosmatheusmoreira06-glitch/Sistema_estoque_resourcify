@@ -182,16 +182,89 @@ export class ItensControle{
             })
         }
     }
+    private enviarPdf(res: Response, pdf: Buffer){
+        res.setHeader("Content-Type", "application/pdf")
+        res.setHeader("Content-Disposition", 'attachment; filename="lista-de-compras.pdf"')
+        res.setHeader("Content-Length", String(pdf.length))
+
+        return res.status(200).send(pdf)
+    }
+
     public async listaDeComprasPdf(req:Request, res:Response){
         try{
             const lista = await this.itensServico.gerarListaCompras()
-            const pdf = await gerarPdfListaCompras(lista)
+            const itens = lista.itens.map((item) => ({
+                ...item,
+                quantidade_compra: item.quantidade_sugerida
+            }))
 
-            res.setHeader("Content-Type", "application/pdf")
-            res.setHeader("Content-Disposition", 'attachment; filename="lista-de-compras.pdf"')
-            res.setHeader("Content-Length", String(pdf.length))
+            const pdf = await gerarPdfListaCompras({
+                total_itens: itens.length,
+                itens
+            })
 
-            return res.status(200).send(pdf)
+            return this.enviarPdf(res, pdf)
+        }
+        catch(error){
+            console.log("Erro: ", error)
+            return res.status(500).json({
+                mensagem:"Erro ao gerar PDF da lista de compras"
+            })
+        }
+    }
+
+    /** Gera o PDF usando as quantidades de compra informadas pela pessoa. */
+    public async listaDeComprasPdfSelecionada(req:Request, res:Response){
+        try{
+            const itensRecebidos = req.body?.itens
+
+            if(!Array.isArray(itensRecebidos) || itensRecebidos.length === 0){
+                return res.status(400).json({
+                    mensagem:"Informe os itens e as quantidades de compra"
+                })
+            }
+
+            const quantidades = new Map<number, number>()
+
+            for(const entrada of itensRecebidos){
+                const id = Number(entrada?.id)
+                const quantidade = Number(entrada?.quantidade_compra)
+
+                if(
+                    !Number.isInteger(id) ||
+                    id <= 0 ||
+                    !Number.isFinite(quantidade) ||
+                    quantidade < 0
+                ){
+                    return res.status(400).json({
+                        mensagem:"Item ou quantidade de compra inválidos"
+                    })
+                }
+
+                quantidades.set(id, quantidade)
+            }
+
+            const lista = await this.itensServico.gerarListaCompras()
+
+            const itens = lista.itens
+                .map((item) => ({
+                    ...item,
+                    quantidade_compra: quantidades.get(Number(item.id)) ?? 0
+                }))
+                .filter((item) => item.quantidade_compra > 0)
+
+            if(itens.length === 0){
+                return res.status(400).json({
+                    mensagem:"Informe a quantidade de compra de pelo menos um item"
+                })
+            }
+
+            const pdf = await gerarPdfListaCompras({
+                total_itens: itens.length,
+                itens
+            })
+
+            return this.enviarPdf(res, pdf)
         }
         catch(error){
             console.log("Erro: ", error)

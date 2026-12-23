@@ -82,10 +82,6 @@ export class ItensServico{
                     0,
                     Number((estoque_minimo - quantidade).toFixed(2))
                 )
-                const preco_unitario = Number(item.preco_unitario || 0)
-                const valor_estimado = Number(
-                    (quantidade_sugerida * preco_unitario).toFixed(2)
-                )
 
                 return {
                     id: item.id,
@@ -94,8 +90,6 @@ export class ItensServico{
                     quantidade,
                     estoque_minimo,
                     quantidade_sugerida,
-                    preco_unitario,
-                    valor_estimado,
                     status_estoque: item.status_estoque,
                     percentual_estoque: item.percentual_estoque,
                     link_referencia: item.link_referencia,
@@ -112,15 +106,8 @@ export class ItensServico{
                 )
             })
 
-        const valor_total_estimado = Number(
-            itensParaComprar
-                .reduce((total, item) => total + item.valor_estimado, 0)
-                .toFixed(2)
-        )
-
         return {
             total_itens: itensParaComprar.length,
-            valor_total_estimado,
             itens: itensParaComprar
         }
     }
