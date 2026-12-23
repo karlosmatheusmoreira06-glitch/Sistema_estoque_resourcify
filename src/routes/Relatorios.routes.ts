@@ -12,4 +12,11 @@ relatoriosRoutes
     async (req, res) => relatoriosControle.gerar(req, res)
 )
 
+relatoriosRoutes
+.route("/pdf")
+.get(
+    authMiddleware,
+    async (req, res) => relatoriosControle.gerarPdf(req, res)
+)
+
 export default relatoriosRoutes
