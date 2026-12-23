@@ -28,14 +28,16 @@ const LARANJA = "#B45309"
 const VERDE = "#047857"
 
 const MARGEM = 50
-const LARGURA_CONTEUDO = 495
+// A4 em paisagem: 841.89 - 50 - 50 = 741.89
+const LARGURA_CONTEUDO = 741
 
 const COLUNAS = {
-    item: { x: MARGEM, largura: 115, alinhamento: "left" as const },
-    referencia: { x: 165, largura: 165, alinhamento: "left" as const },
-    atual: { x: 330, largura: 65, alinhamento: "right" as const },
-    alerta: { x: 395, largura: 60, alinhamento: "left" as const },
-    comprar: { x: 455, largura: 90, alinhamento: "right" as const }
+    item: { x: MARGEM, largura: 170, alinhamento: "left" as const },
+    referencia: { x: 220, largura: 270, alinhamento: "left" as const },
+    atual: { x: 490, largura: 65, alinhamento: "right" as const },
+    alerta: { x: 555, largura: 85, alinhamento: "left" as const },
+    comprar: { x: 640, largura: 70, alinhamento: "right" as const },
+    unidade: { x: 710, largura: 81, alinhamento: "left" as const }
 }
 
 type Coluna = { x: number; largura: number; alinhamento: "left" | "right" | "center" }
@@ -51,16 +53,30 @@ function textoSeguro(texto: unknown): string {
     return String(texto ?? "-")
 }
 
-function limitarTexto(doc: PDFKit.PDFDocument, texto: string, largura: number): string {
-    if (doc.widthOfString(texto) <= largura) {
+function limitarLinhas(
+    doc: PDFKit.PDFDocument,
+    texto: string,
+    largura: number,
+    maxLinhas: number,
+    fonte = 8.5
+): string {
+    doc.font("Helvetica").fontSize(fonte)
+
+    const alturaMaxima = maxLinhas * fonte * 1.25
+    if (doc.heightOfString(texto, { width: largura }) <= alturaMaxima) {
         return texto
     }
 
     let reduzido = texto
-    while (reduzido.length > 1 && doc.widthOfString(`${reduzido}...`) > largura) {
+    while (reduzido.length > 1) {
         reduzido = reduzido.slice(0, -1)
+        const tentativa = `${reduzido}...`
+        if (doc.heightOfString(tentativa, { width: largura }) <= alturaMaxima) {
+            return tentativa
+        }
     }
-    return `${reduzido}...`
+
+    return "..."
 }
 
 function rotuloStatus(status: string): { texto: string; cor: string } {
@@ -73,12 +89,12 @@ function rotuloStatus(status: string): { texto: string; cor: string } {
     return { texto: "OK", cor: VERDE }
 }
 
-function escreverNaColuna(
+function escreverLinhaUnica(
     doc: PDFKit.PDFDocument,
     texto: string,
     coluna: Coluna,
     y: number,
-    opcoes?: { cor?: string; negrito?: boolean; fonte?: number; link?: string }
+    opcoes?: { cor?: string; negrito?: boolean; fonte?: number }
 ): void {
     const tamanho = opcoes?.fonte ?? 8.5
     doc
@@ -95,32 +111,51 @@ function escreverNaColuna(
         x = coluna.x + (coluna.largura - larguraTexto) / 2
     }
 
-    doc.text(texto, x, y, {
-        lineBreak: false,
-        width: coluna.largura,
-        ...(opcoes?.link ? { link: opcoes.link, underline: true } : {})
-    })
+    doc.text(texto, x, y, { lineBreak: false })
+}
+
+function escreverEmBloco(
+    doc: PDFKit.PDFDocument,
+    texto: string,
+    coluna: Coluna,
+    y: number,
+    opcoes?: { cor?: string; fonte?: number; link?: string }
+): void {
+    const tamanho = opcoes?.fonte ?? 8.5
+    doc
+        .font("Helvetica")
+        .fontSize(tamanho)
+        .fillColor(opcoes?.cor ?? AZUL_ESCURO)
+        .text(texto, coluna.x, y, {
+            width: coluna.largura,
+            lineGap: 0,
+            ...(opcoes?.link ? { link: opcoes.link } : {})
+        })
 }
 
 function desenharCabecalhoTabela(doc: PDFKit.PDFDocument, y: number): number {
-    const altura = 24
+    const altura = 26
 
     doc
         .rect(MARGEM, y, LARGURA_CONTEUDO, altura)
         .fill(CINZA_CLARO)
 
-    const yTexto = y + 8
+    const yTexto = y + 9
 
     const cabecalhos: Array<[string, Coluna]> = [
         ["Item", COLUNAS.item],
         ["Referência", COLUNAS.referencia],
         ["Estoque atual", COLUNAS.atual],
         ["Alerta", COLUNAS.alerta],
-        ["Comprar", COLUNAS.comprar]
+        ["Comprar", COLUNAS.comprar],
+        ["Un.", COLUNAS.unidade]
     ]
 
     for (const [texto, coluna] of cabecalhos) {
-        escreverNaColuna(doc, texto, coluna, yTexto, { negrito: true, fonte: 8 })
+        escreverLinhaUnica(doc, texto, coluna, yTexto, {
+            negrito: true,
+            fonte: 8
+        })
     }
 
     return y + altura
@@ -144,6 +179,7 @@ export function gerarPdfListaCompras(lista: ListaComprasPdf): Promise<Buffer> {
     return new Promise((resolve, reject) => {
         const doc = new PDFDocument({
             size: "A4",
+            layout: "landscape",
             margins: { top: MARGEM, bottom: 25, left: MARGEM, right: MARGEM },
             bufferPages: true,
             info: {
@@ -209,7 +245,37 @@ export function gerarPdfListaCompras(lista: ListaComprasPdf): Promise<Buffer> {
 
         for (let i = 0; i < lista.itens.length; i++) {
             const item = lista.itens[i]
-            const alturaLinha = 24
+            const status = rotuloStatus(item.status_estoque)
+            const link = item.link_referencia ? textoSeguro(item.link_referencia) : ""
+
+            const nomePreparado = limitarLinhas(
+                doc,
+                textoSeguro(item.nome),
+                COLUNAS.item.largura - 4,
+                2,
+                8.5
+            )
+            const referenciaPreparada = link
+                ? limitarLinhas(
+                    doc,
+                    link,
+                    COLUNAS.referencia.largura - 4,
+                    2,
+                    7.5
+                )
+                : "-"
+
+            doc.font("Helvetica").fontSize(8.5)
+            const alturaNome = doc.heightOfString(nomePreparado, {
+                width: COLUNAS.item.largura - 4
+            })
+            doc.font("Helvetica").fontSize(7.5)
+            const alturaReferencia = doc.heightOfString(referenciaPreparada, {
+                width: COLUNAS.referencia.largura - 4
+            })
+
+            const alturaConteudo = Math.max(alturaNome, alturaReferencia, 12)
+            const alturaLinha = Math.max(24, alturaConteudo + 14)
 
             if (y + alturaLinha > limiteInferior) {
                 desenharRodape(doc)
@@ -225,38 +291,47 @@ export function gerarPdfListaCompras(lista: ListaComprasPdf): Promise<Buffer> {
             }
 
             const yTexto = y + 7
-            const status = rotuloStatus(item.status_estoque)
-            const nomeLimitado = limitarTexto(doc, textoSeguro(item.nome), COLUNAS.item.largura - 4)
-            const link = item.link_referencia ? textoSeguro(item.link_referencia) : ""
-            const referencia = link
-                ? limitarTexto(doc, link, COLUNAS.referencia.largura - 4)
-                : "-"
 
-            escreverNaColuna(doc, nomeLimitado, COLUNAS.item, yTexto)
-            escreverNaColuna(doc, referencia, COLUNAS.referencia, yTexto, {
+            escreverEmBloco(doc, nomePreparado, COLUNAS.item, yTexto, {
+                fonte: 8.5
+            })
+
+            escreverEmBloco(doc, referenciaPreparada, COLUNAS.referencia, yTexto, {
                 fonte: 7.5,
                 cor: link ? AZUL_LINK : CINZA,
                 link: link || undefined
             })
-            escreverNaColuna(
+
+            escreverLinhaUnica(
                 doc,
-                `${formatarNumero(item.quantidade)} ${item.unidade_medida}`,
+                formatarNumero(item.quantidade),
                 COLUNAS.atual,
-                yTexto
+                yTexto,
+                { fonte: 8.5 }
             )
-            escreverNaColuna(
+
+            escreverLinhaUnica(
                 doc,
-                limitarTexto(doc, status.texto, COLUNAS.alerta.largura - 2),
+                status.texto,
                 COLUNAS.alerta,
                 yTexto,
                 { cor: status.cor, fonte: 8 }
             )
-            escreverNaColuna(
+
+            escreverLinhaUnica(
                 doc,
-                `${formatarNumero(item.quantidade_compra)} ${item.unidade_medida}`,
+                formatarNumero(item.quantidade_compra),
                 COLUNAS.comprar,
                 yTexto,
-                { negrito: true }
+                { negrito: true, fonte: 8.5 }
+            )
+
+            escreverLinhaUnica(
+                doc,
+                limitarLinhas(doc, textoSeguro(item.unidade_medida), COLUNAS.unidade.largura - 2, 1, 8),
+                COLUNAS.unidade,
+                yTexto,
+                { fonte: 8, cor: CINZA }
             )
 
             doc
