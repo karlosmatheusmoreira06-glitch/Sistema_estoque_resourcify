@@ -32,12 +32,12 @@ const MARGEM = 50
 const LARGURA_CONTEUDO = 741
 
 const COLUNAS = {
-    item: { x: MARGEM, largura: 150, alinhamento: "left" as const },
-    referencia: { x: 211, largura: 250, alinhamento: "left" as const },
-    atual: { x: 472, largura: 65, alinhamento: "right" as const },
-    alerta: { x: 548, largura: 85, alinhamento: "left" as const },
-    comprar: { x: 644, largura: 65, alinhamento: "right" as const },
-    unidade: { x: 720, largura: 71, alinhamento: "left" as const }
+    item: { x: MARGEM, largura: 150, alinhamento: "center" as const },
+    referencia: { x: 211, largura: 250, alinhamento: "center" as const },
+    atual: { x: 472, largura: 65, alinhamento: "center" as const },
+    alerta: { x: 548, largura: 85, alinhamento: "center" as const },
+    comprar: { x: 644, largura: 65, alinhamento: "center" as const },
+    unidade: { x: 720, largura: 71, alinhamento: "center" as const }
 }
 
 type Coluna = { x: number; largura: number; alinhamento: "left" | "right" | "center" }
@@ -128,6 +128,7 @@ function escreverEmBloco(
         .fillColor(opcoes?.cor ?? AZUL_ESCURO)
         .text(texto, coluna.x, y, {
             width: coluna.largura,
+            align: coluna.alinhamento,
             lineGap: 0,
             ...(opcoes?.link ? { link: opcoes.link } : {})
         })
