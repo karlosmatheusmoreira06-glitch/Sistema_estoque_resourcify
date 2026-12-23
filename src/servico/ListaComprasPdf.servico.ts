@@ -15,6 +15,7 @@ export type ItemListaComprasPdf = {
 export type ListaComprasPdf = {
     total_itens: number
     itens: ItemListaComprasPdf[]
+    data_geracao?: string
 }
 
 const AZUL_ESCURO = "#111827"
@@ -163,7 +164,7 @@ export function gerarPdfListaCompras(lista: ListaComprasPdf): Promise<Buffer> {
             .fillColor(AZUL_ESCURO)
             .text("Lista de Compras", MARGEM, MARGEM)
 
-        const dataGeracao = new Date().toLocaleString("pt-BR")
+        const dataGeracao = lista.data_geracao ?? new Date().toLocaleString("pt-BR")
         doc
             .font("Helvetica")
             .fontSize(9)

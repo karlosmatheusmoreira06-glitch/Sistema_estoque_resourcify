@@ -26,6 +26,9 @@ export function authMiddleware(
             token,
             "SEGREDO_DO_TOKEN"
         )
+        if (decoded && typeof decoded === "object") {
+            (req as any).usuario = decoded
+        }
         next()
     }
     catch(error){
