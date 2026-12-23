@@ -1,4 +1,5 @@
 ﻿import PDFDocument from "pdfkit";
+import { unidadeInteira } from "../util/unidade";
 
 export type ItemListaComprasPdf = {
     id?: number
@@ -47,6 +48,13 @@ function formatarNumero(valor: number): string {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     })
+}
+
+function formatarQuantidade(valor: number, unidade?: string | null): string {
+    if (unidadeInteira(unidade)) {
+        return Math.round(Number(valor || 0)).toLocaleString("pt-BR")
+    }
+    return formatarNumero(valor)
 }
 
 function textoSeguro(texto: unknown): string {
@@ -305,7 +313,7 @@ export function gerarPdfListaCompras(lista: ListaComprasPdf): Promise<Buffer> {
 
             escreverLinhaUnica(
                 doc,
-                formatarNumero(item.quantidade),
+                formatarQuantidade(item.quantidade, item.unidade_medida),
                 COLUNAS.atual,
                 yTexto,
                 { fonte: 8.5 }
@@ -321,7 +329,7 @@ export function gerarPdfListaCompras(lista: ListaComprasPdf): Promise<Buffer> {
 
             escreverLinhaUnica(
                 doc,
-                formatarNumero(item.quantidade_compra),
+                formatarQuantidade(item.quantidade_compra, item.unidade_medida),
                 COLUNAS.comprar,
                 yTexto,
                 { negrito: true, fonte: 8.5 }

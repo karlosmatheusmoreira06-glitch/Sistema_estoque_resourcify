@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import { unidadeInteira } from "../util/unidade";
 
 import { FinanceiroServico } from "./Financeiro.servico";
 import { FinanceiroDao } from "../dao/Financeiro.dao";
@@ -39,9 +40,15 @@ type Coluna = {
 
 function formatarNumero(valor: number): string {
     return Number(valor || 0).toLocaleString("pt-BR", {
-        minimumFractionDigits: 2,
         maximumFractionDigits: 2
     })
+}
+
+function formatarQuantidade(valor: number, unidade?: string | null): string {
+    if (unidadeInteira(unidade)) {
+        return Math.round(Number(valor || 0)).toLocaleString("pt-BR")
+    }
+    return formatarNumero(valor)
 }
 
 function formatarMoeda(valor: number): string {
@@ -629,8 +636,8 @@ export async function gerarPdfRelatorio(
                     unidade: item.unidade_medida,
                     entradas: formatarNumero(item.entradas),
                     saidas: formatarNumero(item.saidas),
-                    qtd_entradas: formatarNumero(item.quantidade_entradas),
-                    qtd_saidas: formatarNumero(item.quantidade_saidas)
+                    qtd_entradas: formatarQuantidade(item.quantidade_entradas, item.unidade_medida),
+                    qtd_saidas: formatarQuantidade(item.quantidade_saidas, item.unidade_medida)
                 })),
                 mensagemVazia: "Nenhum item movimentado no período."
             },
@@ -662,8 +669,11 @@ export async function gerarPdfRelatorio(
                 link: item.link_referencia
                     ? String(item.link_referencia)
                     : undefined,
-                quantidade: formatarNumero(quantidade),
-                estoque_minimo: formatarNumero(Number(item.estoque_minimo || 0)),
+                quantidade: formatarQuantidade(quantidade, item.unidade_medida),
+                estoque_minimo: formatarQuantidade(
+                    Number(item.estoque_minimo || 0),
+                    item.unidade_medida
+                ),
                 unidade: textoSeguro(item.unidade_medida),
                 alerta: status.texto,
                 preco: formatarMoeda(preco),
