@@ -277,7 +277,7 @@ function desenharCabecalhoTabela(
         escreverCelula(
             doc,
             coluna.label,
-            { ...coluna, fonte: 7.5, alinhamento: coluna.alinhamento ?? "left" },
+            { ...coluna, fonte: 7.5, alinhamento: "center" },
             coluna.x,
             estado.y + 7,
             CINZA_ESCURO,
@@ -384,7 +384,7 @@ function desenharTabela(
                 : undefined
 
             const x = coluna.x
-            const align = coluna.alinhamento ?? "left"
+            const align = "center"
 
             const fonte = coluna.fonte ?? 8
             doc
