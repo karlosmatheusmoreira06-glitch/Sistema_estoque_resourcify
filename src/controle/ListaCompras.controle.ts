@@ -62,7 +62,7 @@ export class ListaComprasControle {
         if (Number.isNaN(data.getTime())) {
             return undefined
         }
-        return data.toLocaleString("pt-BR")
+        return data.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })
     }
 
     private enviarPdf(res: Response, pdf: Buffer) {

@@ -61,7 +61,7 @@ function formatarDataHora(valor: unknown): string {
     if (!valor) return "-"
     const data = new Date(String(valor))
     if (Number.isNaN(data.getTime())) return "-"
-    return data.toLocaleString("pt-BR")
+    return data.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })
 }
 
 function textoSeguro(texto: unknown): string {
@@ -490,7 +490,7 @@ export async function gerarPdfRelatorio(
         estado.y = desenharCabecalhoPagina(
             doc,
             "Relatório de Estoque",
-            `Gerado em ${new Date().toLocaleString("pt-BR")}  |  Período: ${periodo}`
+            `Gerado em ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}  |  Período: ${periodo}`
         )
 
         desenharTituloSecao(doc, "Resumo do período", estado)

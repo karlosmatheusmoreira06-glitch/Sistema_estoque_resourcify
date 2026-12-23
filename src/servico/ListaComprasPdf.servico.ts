@@ -201,7 +201,7 @@ export function gerarPdfListaCompras(lista: ListaComprasPdf): Promise<Buffer> {
             .fillColor(AZUL_ESCURO)
             .text("Lista de Compras", MARGEM, MARGEM)
 
-        const dataGeracao = lista.data_geracao ?? new Date().toLocaleString("pt-BR")
+        const dataGeracao = lista.data_geracao ?? new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })
         doc
             .font("Helvetica")
             .fontSize(9)
